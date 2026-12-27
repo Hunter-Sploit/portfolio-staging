@@ -76,7 +76,7 @@
   <circle cx="12" cy="12" r="10" />
   <path d="M12 6v6l4 2" />
 </svg>
-5 min read</span><nav aria-label="Article tags"><a data-pagefind-filter="tag" href="/blog/tag/htb-labs/">htb-labs</a><a data-pagefind-filter="tag" href="/blog/tag/active-directory/">active-directory</a><a data-pagefind-filter="tag" href="/blog/tag/smb/">smb</a><a data-pagefind-filter="tag" href="/blog/tag/ldap/">ldap</a><a data-pagefind-filter="tag" href="/blog/tag/gpp-attack/">gpp-attack</a><a data-pagefind-filter="tag" href="/blog/tag/kerberoasting/">kerberoasting</a><a data-pagefind-filter="tag" href="/blog/tag/impacket/">impacket</a></nav></div><div class="machine-info"><dl><div><dt>Platform</dt><dd>Hack The Box Labs</dd></div><div><dt>OS</dt><dd>Windows</dd></div><div><dt>Difficulty</dt><dd>Easy</dd></div></dl><a href="https://app.hackthebox.com/machines/Active">Machine page<!-- @license lucide-static v1.87.0 - ISC -->
+6 min read</span><nav aria-label="Article tags"><a data-pagefind-filter="tag" href="/blog/tag/htb-labs/">htb-labs</a><a data-pagefind-filter="tag" href="/blog/tag/active-directory/">active-directory</a><a data-pagefind-filter="tag" href="/blog/tag/smb/">smb</a><a data-pagefind-filter="tag" href="/blog/tag/ldap/">ldap</a><a data-pagefind-filter="tag" href="/blog/tag/gpp-attack/">gpp-attack</a><a data-pagefind-filter="tag" href="/blog/tag/kerberoasting/">kerberoasting</a><a data-pagefind-filter="tag" href="/blog/tag/impacket/">impacket</a></nav></div><div class="machine-info"><dl><div><dt>Platform</dt><dd>Hack The Box Labs</dd></div><div><dt>OS</dt><dd>Windows</dd></div><div><dt>Difficulty</dt><dd>Easy</dd></div></dl><a href="https://app.hackthebox.com/machines/Active">Machine page<!-- @license lucide-static v1.87.0 - ISC -->
 <svg
   class="lucide lucide-arrow-up-right"
   xmlns="http://www.w3.org/2000/svg"
@@ -162,56 +162,56 @@ On this page</summary><nav aria-label="Article contents"><ul><li class="depth-2"
 <h4 id="smb-share-enumeration">SMB Share Enumeration</h4>
 <pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>smbclient -N -L \\\\10.129.79.36 </span></span></code></pre>
 <p>anonymous login worked and it listed the shares: ADMIN$, C$, IPC$, NETLOGON, Replication, SYSVOL, and Users.</p>
-<p><img loading="lazy" width="980" height="408" src="/media/articles/active/7d1a254c6d4e50d89ab4249b1eb08f15.png" alt=""></p>
+<p><img loading="lazy" width="980" height="408" src="/media/articles/active/7d1a254c6d4e50d89ab4249b1eb08f15.png" alt="Anonymous SMB login succeeds and lists seven shares, including Replication, SYSVOL and Users."></p>
 <p>was able to login into the replication share, browsing into it i found an active.htb folder with DfsrPrivate, Policies, and scripts subfolders.</p>
-<p><img loading="lazy" width="1173" height="888" src="/media/articles/active/036b57d7d57a1e20a31916b4685e0d3d.png" alt=""></p>
+<p><img loading="lazy" width="1173" height="888" src="/media/articles/active/036b57d7d57a1e20a31916b4685e0d3d.png" alt="The Replication share contains active.htb with Policies and scripts directories."></p>
 <h4 id="group-policy-preferences">Group Policy Preferences</h4>
 <p>the <code>Policies</code> folder has a <code>Group Policy</code></p>
 <p>used smbmap to enumerate the full share:</p>
 <pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>smbmap -H 10.129.79.36 -r Replication --depth 10 </span></span></code></pre>
 <p>the output listed the full directory structure under Policies, that’s where i spotted a Groups.xml file.</p>
-<p><img loading="lazy" width="1571" height="850" src="/media/articles/active/49c7ff3778c53dc0e47cdebb7a3f2da7.png" alt=""></p>
+<p><img loading="lazy" width="1571" height="850" src="/media/articles/active/49c7ff3778c53dc0e47cdebb7a3f2da7.png" alt="The policy directory listing shows Groups.xml under Machine Preferences and access denied for SYSVOL and Users."></p>
 <p>was able to identify a Groups.xml file, downloading it:</p>
 <pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>smbmap -H 10.129.79.36 -r Replication --depth 10 -A Groups.xml -q</span></span></code></pre>
 <p>file downloaded fine.</p>
-<p><img loading="lazy" width="1906" height="703" src="/media/articles/active/dffb2c416cdc74968fee956fe212708a.png" alt=""></p>
+<p><img loading="lazy" width="1906" height="703" src="/media/articles/active/dffb2c416cdc74968fee956fe212708a.png" alt="SMBMap reports a match for Groups.xml and lists the downloaded file in the local Active folder."></p>
 <p>reading the file we get encrypted password for <code>SVC_TGS</code>, the XML has a cpassword field along with the username.</p>
-<p><img loading="lazy" width="1896" height="317" src="/media/articles/active/9ba80d1d4be0ad1be53d6415b8af6a13.png" alt=""></p>
+<p><img loading="lazy" width="1896" height="317" src="/media/articles/active/9ba80d1d4be0ad1be53d6415b8af6a13.png" alt="The Groups.xml entry for SVC_TGS includes an encrypted password and a password-never-expires setting."></p>
 <h2 id="initial-foothold">Initial Foothold</h2>
 <p>the Group.xml password i decrypted using <code>gpp-decrypt</code>, gave me the plaintext password <code>GPPstillStandingStrong2k18</code> for SVC_TGS.</p>
-<p><img loading="lazy" width="1249" height="294" src="/media/articles/active/2abfb71204b29197e22ecfe56a3862f4.png" alt=""></p>
+<p><img loading="lazy" width="1249" height="294" src="/media/articles/active/2abfb71204b29197e22ecfe56a3862f4.png" alt="The decoded password matches the SVC_TGS entry displayed in the local credentials file."></p>
 <p>now using this user and password to check what shares can we access</p>
-<p><img loading="lazy" width="1425" height="703" src="/media/articles/active/0a81e977b7040afc79e406c728d66517.png" alt=""></p>
+<p><img loading="lazy" width="1425" height="703" src="/media/articles/active/0a81e977b7040afc79e406c728d66517.png" alt="SMBMap marks NETLOGON, Replication, SYSVOL and Users as read-only for SVC_TGS."></p>
 <p>got read access to NETLOGON, Replication, SYSVOL, and Users. looks like we can access the Users share, running <code>smbmap</code> on the <code>Users</code> share with the user SVC_TGS:</p>
 <pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>smbmap -d active.htb -u SVC_TGS -p GPPstillStandingStrong2k18 -H 10.129.79.36 -r Users --depth 3</span></span></code></pre>
 <p>browsing the SVC_TGS user folder, spotted a user.txt file sitting on the Desktop.</p>
-<p><img loading="lazy" width="1442" height="948" src="/media/articles/active/4e3220a05421119d96faa9dc92eda3c5.png" alt=""></p>
+<p><img loading="lazy" width="1442" height="948" src="/media/articles/active/4e3220a05421119d96faa9dc92eda3c5.png" alt="The SVC_TGS Desktop directory contains a 34-byte user.txt file."></p>
 <p>i was able to find user.txt which is the flag we need for user, which means we have user level privileges, for which i needed to use smbclient to get the foothold. connected to the Users share, navigated to SVC_TGS\Desktop, and pulled the file down.</p>
-<p><img loading="lazy" width="1685" height="679" src="/media/articles/active/21f194ec86dfe7188e3a7d98520fe1da.png" alt=""></p>
+<p><img loading="lazy" width="1685" height="679" src="/media/articles/active/21f194ec86dfe7188e3a7d98520fe1da.png" alt="The SMB client reports that it downloaded user.txt from the SVC_TGS desktop."></p>
 <h2 id="privilege-escalation">Privilege Escalation</h2>
 <h4 id="enumerating-users">Enumerating Users</h4>
 <p>now using the GetADUsers module from impacket to get:</p>
 <pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>impacket-GetADUsers -all active.htb/svc_tgs -dc-ip 10.129.79.36</span></span></code></pre>
 <p>this returned the list of domain users: Administrator, Guest, krbtgt, and SVC_TGS, with their password last set and last logon times.</p>
-<p><img loading="lazy" width="1432" height="433" src="/media/articles/active/5e6b71bc0a10afc9a7f6fcc66b09d918.png" alt=""></p>
+<p><img loading="lazy" width="1432" height="433" src="/media/articles/active/5e6b71bc0a10afc9a7f6fcc66b09d918.png" alt="The domain user table lists Administrator, Guest, krbtgt and SVC_TGS with password and logon dates."></p>
 <h4 id="kerberoasting">Kerberoasting</h4>
 <p>now getting its GetUserSPNs module to check which user is vulnerable to a kerberoasting attack:</p>
 <pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>impacket-GetUserSPNs active.htb/svc_tgs -dc-ip 10.129.79.36 </span></span></code></pre>
 <p>the output showed the Administrator account has an SPN set (active/CIFS:445).</p>
-<p><img loading="lazy" width="1901" height="332" src="/media/articles/active/4ff31d97b84dbf4e80fd90b2ec8e0437.png" alt=""></p>
+<p><img loading="lazy" width="1901" height="332" src="/media/articles/active/4ff31d97b84dbf4e80fd90b2ec8e0437.png" alt="The service principal table associates active/CIFS on port 445 with Administrator."></p>
 <p>we can now use the <code>-request</code> flag to get the Kerberos ticket:</p>
 <pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>impacket-GetUserSPNs active.htb/svc_tgs -dc-ip 10.129.79.36 -request</span></span></code></pre>
 <p>this returned the Kerberos ticket as a crackable hash for the Administrator account.</p>
-<p><img loading="lazy" width="1904" height="700" src="/media/articles/active/ae3028eccf76a5aaddbc23ed5580513e.png" alt=""></p>
+<p><img loading="lazy" width="1904" height="700" src="/media/articles/active/ae3028eccf76a5aaddbc23ed5580513e.png" alt="The terminal displays a Kerberos service ticket for Administrator in the ACTIVE.HTB domain."></p>
 <p>I used hashcat mode 13100 to crack the ticket and recover the plaintext password.</p>
 <pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>hashcat -m 13100 -a 0 ticket.hash /usr/share/wordlists/rockyou.txt</span></span></code></pre>
 <p>the pass is <code>Ticketmaster1968</code></p>
-<p><img loading="lazy" width="847" height="221" src="/media/articles/active/d60aaa54349bee648f051a421364d2fb.png" alt=""></p>
+<p><img loading="lazy" width="847" height="221" src="/media/articles/active/d60aaa54349bee648f051a421364d2fb.png" alt="The credentials file displays separate entries for SVC_TGS and Administrator."></p>
 <h4 id="getting-a-shell">Getting a Shell</h4>
 <p>now using evilwinrm to get the administrator shell</p>
-<p><img loading="lazy" width="1883" height="460" src="/media/articles/active/f49cb146ca2d36db8fe113f12d27ec29.png" alt=""></p>
+<p><img loading="lazy" width="1883" height="460" src="/media/articles/active/f49cb146ca2d36db8fe113f12d27ec29.png" alt="Evil-WinRM reports a refused connection on port 5985."></p>
 <p>it did not work, connection refused, so used <code>wmiexec</code> module from impacket to get the shell instead. running <code>whoami</code> confirmed a shell as active\administrator.</p>
-<p><img loading="lazy" width="948" height="312" src="/media/articles/active/d5927e1913eade2e8af453b15facb6a4.png" alt=""></p>
+<p><img loading="lazy" width="948" height="312" src="/media/articles/active/d5927e1913eade2e8af453b15facb6a4.png" alt="The Windows prompt identifies the current account as Administrator in the Active domain."></p>
 <p>and just like that, Active is rooted, domain admin in hand</p>
 <h2 id="key-takeaways">Key Takeaways</h2>
 <ul>
@@ -273,7 +273,7 @@ Back to top</a></div></aside></div><footer class="article-end"><div class="end-r
   <path d="m5 12 7-7 7 7" />
   <path d="M12 19V5" />
 </svg>
-Back to top</a></div><nav aria-label="Adjacent articles"><a href="/blog/escape-write-up/"><span>Previous</span>Escape</a></nav></footer><div class="reading-progress" aria-hidden="true" hidden></div><template id="code-tools"><div class="code-toolbar" data-pagefind-ignore><button type="button" class="copy-code"><!-- @license lucide-static v1.87.0 - ISC -->
+Back to top</a></div><nav aria-label="Adjacent articles"><a href="/blog/escape/"><span>Previous</span>Escape</a></nav></footer><div class="reading-progress" aria-hidden="true" hidden></div><template id="code-tools"><div class="code-toolbar" data-pagefind-ignore><button type="button" class="copy-code"><!-- @license lucide-static v1.87.0 - ISC -->
 <svg
   class="lucide lucide-copy"
   xmlns="http://www.w3.org/2000/svg"
